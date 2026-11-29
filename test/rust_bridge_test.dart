@@ -17,7 +17,11 @@ import 'package:pania/core/rust/identity/keys.dart';
 import 'package:pania/core/rust/tracks/gpx.dart' as gpx;
 import 'package:pania/core/rust/tracks/simplify.dart';
 
-const _library = 'rust/target/debug/librust_lib_pania.so';
+final _library = switch (Platform.operatingSystem) {
+  'macos' => 'rust/target/debug/librust_lib_pania.dylib',
+  'windows' => 'rust/target/debug/rust_lib_pania.dll',
+  _ => 'rust/target/debug/librust_lib_pania.so',
+};
 
 /// A walk north at [speedMs], one fix every [everyS] seconds, [count] fixes.
 List<Fix> walk(double speedMs, int everyS, int count, {double climbPerFix = 0.2}) => [

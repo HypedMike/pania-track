@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pania/core/ui/Select.dart';
 
 import '../../../core/i18n/i18n.dart';
 import '../../../core/rust/analysis/geo.dart';
+import '../../../core/ui/select.dart';
 import '../../../core/ui/widgets.dart';
 import '../application/explore_controller.dart';
 import '../data/explore_api.dart';
