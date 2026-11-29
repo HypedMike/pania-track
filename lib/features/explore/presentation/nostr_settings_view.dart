@@ -6,7 +6,7 @@ import '../../../core/router/nav.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/widgets.dart';
 import '../application/explore_controller.dart' show errorText;
-import '../data/sharing_api.dart';
+import '../data/explore_api.dart';
 
 /// Default relays the app ships with; shown with a badge so users can tell theirs apart.
 const Set<String> _defaultRelays = {
@@ -34,7 +34,7 @@ class _NostrSettingsViewState extends ConsumerState<NostrSettingsView> {
   @override
   void initState() {
     super.initState();
-    SharingApi.relaysList()
+    ExploreApi.relaysList()
         .then((r) {
           if (mounted) setState(() => _relays = r);
         })
@@ -111,7 +111,7 @@ class _NostrSettingsViewState extends ConsumerState<NostrSettingsView> {
                                   tooltip: t('nostr.remove', {'relay': relays[i]}),
                                   onPressed: _busy || relays.length <= 1
                                       ? null
-                                      : () => _run(() => SharingApi.relaysRemove(relays[i])),
+                                      : () => _run(() => ExploreApi.relaysRemove(relays[i])),
                                   icon: Icon(Icons.close, size: 18, color: c.muted),
                                 ),
                               ],
@@ -149,7 +149,7 @@ class _NostrSettingsViewState extends ConsumerState<NostrSettingsView> {
                   label: t('nostr.add'),
                   onPressed: _busy || _url.text.trim().isEmpty
                       ? null
-                      : () => _run(() => SharingApi.relaysAdd(_url.text), onDone: _url.clear),
+                      : () => _run(() => ExploreApi.relaysAdd(_url.text), onDone: _url.clear),
                 ),
               ],
             ),
@@ -157,7 +157,7 @@ class _NostrSettingsViewState extends ConsumerState<NostrSettingsView> {
           SecondaryButton(
             height: 48,
             label: t('nostr.reset'),
-            onPressed: _busy ? null : () => _run(SharingApi.relaysReset),
+            onPressed: _busy ? null : () => _run(ExploreApi.relaysReset),
           ),
         ],
       ),

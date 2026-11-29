@@ -9,7 +9,7 @@ import '../../../core/ui/widgets.dart';
 import '../../profile/application/profile_controller.dart';
 import '../../trail/application/trail_controller.dart';
 import '../../trail/domain/trail.dart';
-import '../application/explore_controller.dart' show errorText;
+import '../../explore/application/explore_controller.dart' show errorText;
 import '../data/sharing_api.dart';
 
 enum _Step { confirm, sharing, done, failed, stopping }

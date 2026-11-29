@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ui/osm_tile_layer.dart';
 import '../../trail/presentation/trail_map.dart';
-import '../data/sharing_api.dart';
+import '../data/explore_api.dart';
 import 'difficulty_badge.dart';
 
 const LatLng _defaultCenter = LatLng(41.9028, 12.4964);

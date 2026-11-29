@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/i18n/i18n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/widgets.dart';
-import '../data/sharing_api.dart';
+import '../data/explore_api.dart';
 
 /// How hard a shared trail is, as the Rust core graded it.
 class DifficultyBadge extends StatelessWidget {

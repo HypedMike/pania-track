@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/rust/analysis/geo.dart';
-import '../data/sharing_api.dart';
+import '../data/explore_api.dart';
 
 enum LengthFilter {
   any(null, null),
@@ -116,7 +116,7 @@ class ExploreController extends Notifier<ExploreState> {
     state = state.copyWith(center: where, loading: true, error: () => null);
     final f = state.filters;
     try {
-      final results = await SharingApi.explore(
+      final results = await ExploreApi.explore(
         ExploreQuery(
           lat: where.lat,
           lon: where.lon,

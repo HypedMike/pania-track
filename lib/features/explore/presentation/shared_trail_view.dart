@@ -14,7 +14,7 @@ import '../../trail/domain/trail.dart';
 import '../../trail/presentation/trail_map.dart';
 import '../../trail/presentation/trail_widgets.dart';
 import '../application/explore_controller.dart';
-import '../data/sharing_api.dart';
+import '../data/explore_api.dart';
 import 'difficulty_badge.dart';
 
 class _Stat extends StatelessWidget {

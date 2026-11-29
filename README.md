@@ -49,7 +49,8 @@ lib/
     plan/                    Route planner
     analysis/                Per-trail analysis and Insights (Rust)
     stats/                   Totals, charts, records
-    sharing/                 Explore and share over Nostr (Rust)
+    explore/                 Explore trails shared over Nostr, relay settings (Rust)
+    sharing/                 Share your own trails over Nostr (Rust)
     profile/                 Nostr identity (Rust)
     settings/ update/        Settings, in-app updates (download in Rust)
 rust/                        The Rust core (crate rust_lib_pania)
