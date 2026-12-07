@@ -10,6 +10,9 @@ import '../i18n/i18n.dart';
 /// It allows search-as-you-type; the query and the map centre are sent to the server.
 const String _endpoint = 'https://photon.komoot.io/api/';
 
+/// Photon's public instance asks clients to identify themselves; the default Dart agent can be refused.
+const String _userAgent = 'com.michelesaladino.pania';
+
 enum PlaceKind { peak, settlement, nature, other }
 
 class Place {
@@ -75,7 +78,7 @@ Future<List<Place>> searchPlaces(
     http.Response response;
     try {
       response = await c
-          .get(Uri.parse(_endpoint).replace(queryParameters: params))
+          .get(Uri.parse(_endpoint).replace(queryParameters: params), headers: {'User-Agent': _userAgent})
           .timeout(const Duration(seconds: 15));
     } catch (_) {
       throw Exception(I18n.t('search.error.offline'));
