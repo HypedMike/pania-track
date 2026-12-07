@@ -15,6 +15,7 @@ import '../../features/explore/presentation/explore_view.dart';
 import '../../features/explore/presentation/nostr_settings_view.dart';
 import '../../features/explore/presentation/shared_trail_view.dart';
 import '../../features/splash/presentation/splash_view.dart';
+import '../../features/review/presentation/trail_overview_view.dart';
 import '../../features/stats/presentation/stats_view.dart';
 import '../../features/tiles/presentation/saved_tiles_view.dart';
 import '../../features/tour/presentation/tour_review_view.dart';
@@ -67,6 +68,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       route(Routes.trailDetailPattern, (s) => TrailDetailView(trailId: s.pathParameters['id']!)),
       route(Routes.tourPattern, (s) => TourView(trailId: s.pathParameters['id']!)),
       route(Routes.trailAnalysisPattern, (s) => TrailAnalysisView(trailId: s.pathParameters['id']!)),
+      route(Routes.trailOverviewPattern, (s) => TrailOverviewView(trailId: s.pathParameters['id']!)),
       route(Routes.tourReviewPattern, (s) => TourReviewView(runId: s.pathParameters['id']!)),
     ],
   );

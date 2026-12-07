@@ -123,3 +123,51 @@ Write every string value in $languageName. Keep numbers realistic and consistent
 (the curve should rise with level). Do not add keys.
 ''';
 }
+
+/// A shorter prompt that only redoes the week: best day and time and the day-by-day scores. Used
+/// by "Refresh the week", so the rest of the review (summary, curve, gear) is left as it is.
+String buildWeekPrompt({
+  required Trail trail,
+  required TrailStats stats,
+  required List<DayForecast> forecast,
+  required DateTime now,
+  required AppLanguage language,
+  String? place,
+}) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final start = trail.coordinates.first;
+  final data = <String, Object?>{
+    'today': '${now.year.toString().padLeft(4, '0')}-${two(now.month)}-${two(now.day)}',
+    'trail': {
+      'name': trail.name,
+      'activity': trail.activity.name,
+      'distanceKm': double.parse((stats.distanceM / 1000).toStringAsFixed(2)),
+      'elevationGainM': stats.elevationGainM?.round(),
+      'highestM': stats.highestM?.round(),
+      'recordedDurationMin': stats.durationMs == null ? null : (stats.durationMs! / 60000).round(),
+      'startLatitude': double.parse(start.latitude.toStringAsFixed(3)),
+      'startLongitude': double.parse(start.longitude.toStringAsFixed(3)),
+    },
+    'place': place,
+    'forecast': [for (final d in forecast) d.toJson()],
+  };
+  final languageName = language == AppLanguage.it ? 'Italian' : 'English';
+  return '''
+You are an experienced, level-headed mountain guide. Pick the best day and time this week to start the trail below.
+Use ONLY the data below. Be calibrated, not dramatic: dry, mild, calm days score 80+, showers or wind
+40-70, and only storms, heavy rain, ice or extreme heat go below 30.
+
+DATA (JSON):
+${const JsonEncoder.withIndent(' ').convert(data)}
+
+Answer with ONE JSON object and nothing else, with exactly these keys:
+{
+  "bestDay": "YYYY-MM-DD", the best day to start among the days in forecast,
+  "bestStartTime": "HH:MM" 24-hour local time, the best time to start that day (consider sunrise and sunset, the expected duration, and when rain is likely),
+  "bestWindowReason": string, one or two sentences explaining the day and time,
+  "week": array with one object per day in forecast: {"date": "YYYY-MM-DD", "score": number 0-100 (how good the day is for this hike), "note": string of at most 12 words}
+}
+
+Write every string value in $languageName. Do not add keys.
+''';
+}

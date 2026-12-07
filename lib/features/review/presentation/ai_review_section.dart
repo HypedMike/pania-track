@@ -11,8 +11,8 @@ import '../application/review_controller.dart';
 import '../data/review_export.dart';
 import 'review_infographic.dart';
 
-/// "Review with AI" on a trail's page: the button, then the saved review as an infographic with
-/// "Re-elaborate" and "Export PNG". Shows nothing unless the feature is on and a key is saved.
+/// The body of the trail's overview page: the "Review with AI" button, then the saved review as an
+/// infographic with "Re-elaborate", "Refresh the week" and "Export PNG". Shows nothing unless the feature is on and a key is saved.
 class AiReviewSection extends ConsumerStatefulWidget {
   const AiReviewSection({super.key, required this.trail});
 
@@ -62,7 +62,7 @@ class _AiReviewSectionState extends ConsumerState<AiReviewSection> {
               spacing: 12,
               children: [
                 const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                Expanded(child: Text(t('ai.working'))),
+                Expanded(child: Text(t(job?.weekOnly == true ? 'ai.refreshingWeek' : 'ai.working'))),
               ],
             ),
           ),
@@ -75,6 +75,12 @@ class _AiReviewSectionState extends ConsumerState<AiReviewSection> {
               child: ReviewInfographic(trail: widget.trail, review: review),
             ),
           ),
+          if (review.week.isNotEmpty)
+            SecondaryButton(
+              icon: Icons.event_repeat_outlined,
+              label: t('ai.refreshWeek'),
+              onPressed: loading ? null : () => ref.read(reviewControllerProvider.notifier).refreshWeek(widget.trail),
+            ),
           Row(
             spacing: 12,
             children: [

@@ -7,6 +7,7 @@ import '../../../core/router/nav.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/widgets.dart';
+import '../../review/presentation/ai_score_badge.dart';
 import '../../tour/application/tour_controller.dart';
 import '../../tour/presentation/tour_banner.dart';
 import '../../trail/application/recording_controller.dart';
@@ -262,6 +263,7 @@ class _TrailListItem extends StatelessWidget {
                     children: [
                       SourceBadge(trail.source, t: t),
                       Pill(t('activity.${trail.activity.name}')),
+                      AiScoreBadge(trailId: trail.id),
                       Text(formatDate(trail.createdAt), style: TextStyle(fontSize: 13, color: c.muted)),
                     ],
                   ),

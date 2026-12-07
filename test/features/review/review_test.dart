@@ -21,7 +21,10 @@ import 'package:pania/core/weather/open_meteo.dart';
 import 'package:pania/features/review/data/review_repository.dart';
 import 'package:pania/features/review/domain/ai_review.dart';
 import 'package:pania/features/review/domain/review_prompt.dart';
+import 'package:pania/features/review/application/review_controller.dart';
+import 'package:pania/features/review/presentation/ai_overview_button.dart';
 import 'package:pania/features/review/presentation/ai_review_section.dart';
+import 'package:pania/features/review/presentation/ai_score_badge.dart';
 import 'package:pania/features/review/presentation/review_infographic.dart';
 import 'package:pania/features/stats/domain/stats_summary.dart';
 import 'package:pania/features/trail/domain/gps_coordinate.dart';
@@ -445,6 +448,161 @@ void main() {
       expect(surface.color, ReviewPalette.dark.paper);
       expect(find.text('Monte Prova'), findsOneWidget);
       expect(find.text('75%'), findsOneWidget);
+    });
+  });
+
+  group('week', () {
+    test('is over only after its last day', () {
+      final r = sampleReview(); // days 2026-12-08 and 2026-12-09
+      expect(r.isWeekOver(DateTime(2026, 12, 7)), isFalse);
+      expect(r.isWeekOver(DateTime(2026, 12, 9, 23, 59)), isFalse);
+      expect(r.isWeekOver(DateTime(2026, 12, 10)), isTrue);
+      expect(
+        r.withWeek(bestDay: null, bestStartTime: null, bestWindowReason: '', week: const []).isWeekOver(DateTime(2030)),
+        isFalse,
+      );
+    });
+
+    test('a week-only answer replaces just the week and keeps the rest', () {
+      final r = sampleReview();
+      final answer = jsonEncode({
+        'bestDay': '2026-12-12',
+        'bestStartTime': '8:00',
+        'bestWindowReason': 'Dry and calm.',
+        'week': [
+          {'date': '2026-12-11', 'score': 70, 'note': 'Cloudy'},
+          {'date': '2026-12-12', 'score': 95, 'note': 'Clear'},
+        ],
+      });
+      final next = r.withWeekFromGeminiText('```json\n$answer\n```', forecast: [day('2026-12-12', code: 3)]);
+      expect(next.bestDay, '2026-12-12');
+      expect(next.bestStartTime, '08:00');
+      expect(next.week.map((d) => d.date), ['2026-12-11', '2026-12-12']);
+      expect(next.week.last.weather!.code, 3);
+      expect(next.week.first.weather, isNull);
+      expect(next.summary, r.summary);
+      expect(next.successCurve.length, r.successCurve.length);
+      expect(next.gear.length, r.gear.length);
+      expect(next.createdAt, r.createdAt);
+      expect(next.isWeekOver(DateTime(2026, 12, 13)), isTrue);
+      expect(() => r.withWeekFromGeminiText('{"bestDay":"2026-12-12"}'), throwsException);
+      expect(() => r.withWeekFromGeminiText('nope'), throwsException);
+    });
+
+    test('the week prompt carries the forecast and no review text', () {
+      final trail = makeTrail();
+      final prompt = buildWeekPrompt(
+        trail: trail,
+        stats: computeStats(trail.coordinates),
+        forecast: [day('2026-12-12')],
+        now: DateTime(2026, 12, 11),
+        language: AppLanguage.it,
+        place: 'Trento, Italy',
+      );
+      expect(prompt, contains('2026-12-12'));
+      expect(prompt, contains('"today": "2026-12-11"'));
+      expect(prompt, contains('Write every string value in Italian'));
+      expect(prompt, isNot(contains('successCurve')));
+    });
+
+    testWidgets('the infographic flags an over week and dims it; a current week has no banner', (tester) async {
+      tester.view.physicalSize = const Size(1080, 4000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      Future<void> show(DateTime now) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(Brightness.light),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ReviewInfographic(trail: makeTrail(), review: sampleReview(), now: now),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+
+      await show(DateTime(2026, 12, 9));
+      expect(find.textContaining('Outdated'), findsNothing);
+      await show(DateTime(2026, 12, 20));
+      expect(find.textContaining('Outdated'), findsOneWidget);
+    });
+  });
+
+  group('previews', () {
+    Future<ProviderContainer> container({AiReview? review, bool enabled = true}) async {
+      SharedPreferences.setMockInitialValues({'pania.language': 'en', 'pania.aiEnabled': enabled});
+      final prefs = await SharedPreferences.getInstance();
+      final c = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          geminiKeyProvider.overrideWith(() => _FakeKey('abc')),
+          storedReviewProvider('t1').overrideWith((ref) async => review),
+        ],
+      );
+      await c.read(geminiKeyProvider.future);
+      return c;
+    }
+
+    Future<void> pumpIn(WidgetTester tester, ProviderContainer c, Widget child) async {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            theme: buildTheme(Brightness.light),
+            home: Scaffold(body: child),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<void> done(WidgetTester tester, ProviderContainer c) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+      c.dispose();
+    }
+
+    testWidgets('the Overview button shows the chance of success only once a review exists', (tester) async {
+      final without = await container();
+      await pumpIn(tester, without, AiOverviewButton(trail: makeTrail()));
+      expect(find.text('Overview'), findsOneWidget);
+      expect(find.textContaining('chance of success'), findsNothing);
+      await done(tester, without);
+
+      final withReview = await container(review: sampleReview());
+      await pumpIn(tester, withReview, AiOverviewButton(trail: makeTrail()));
+      expect(find.text('75% chance of success'), findsOneWidget);
+      await done(tester, withReview);
+
+      final off = await container(review: sampleReview(), enabled: false);
+      await pumpIn(tester, off, AiOverviewButton(trail: makeTrail()));
+      expect(find.text('Overview'), findsNothing);
+      await done(tester, off);
+    });
+
+    testWidgets('the list badge shows the percentage, and nothing without a review', (tester) async {
+      final withReview = await container(review: sampleReview());
+      await pumpIn(tester, withReview, const AiScoreBadge(trailId: 't1'));
+      expect(find.text('75%'), findsOneWidget);
+      await done(tester, withReview);
+
+      final without = await container();
+      await pumpIn(tester, without, const AiScoreBadge(trailId: 't1'));
+      expect(find.text('75%'), findsNothing);
+      expect(find.byIcon(Icons.auto_awesome), findsNothing);
+      await done(tester, without);
+    });
+
+    testWidgets('the overview offers to refresh the week on its own', (tester) async {
+      final c = await container(review: sampleReview());
+      await pumpIn(tester, c, SingleChildScrollView(child: AiReviewSection(trail: makeTrail())));
+      expect(find.text('Refresh the week'), findsOneWidget);
+      expect(find.text('Re-elaborate'), findsOneWidget);
+      await done(tester, c);
     });
   });
 }
