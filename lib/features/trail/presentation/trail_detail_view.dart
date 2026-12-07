@@ -13,7 +13,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/toast.dart';
 import '../../../core/ui/widgets.dart';
 import '../../profile/domain/profile.dart';
-import '../../review/presentation/ai_review_section.dart';
+import '../../review/presentation/ai_overview_button.dart';
 import '../../sharing/data/sharing_api.dart';
 import '../../sharing/presentation/share_trail_dialog.dart';
 import '../../tour/application/tour_controller.dart';
@@ -330,7 +330,7 @@ class _TrailDetailViewState extends ConsumerState<TrailDetailView> {
                 ],
               ),
             ),
-          if (!_editing && pointCount > 1) AiReviewSection(trail: trail),
+          if (!_editing && pointCount > 1) AiOverviewButton(trail: trail),
           if (!_editing && runs.isNotEmpty)
             Panel(
               child: Column(

@@ -22,11 +22,13 @@ abstract final class Routes {
   static const trailDetailPattern = '/trails/:id';
   static const tourPattern = '/trails/:id/tour';
   static const trailAnalysisPattern = '/trails/:id/analysis';
+  static const trailOverviewPattern = '/trails/:id/overview';
   static const tourReviewPattern = '/tours/:id';
 
   static String trailDetail(String id) => '/trails/$id';
   static String exploreTrail(String eventId) => '/explore/$eventId';
   static String tour(String trailId) => '/trails/$trailId/tour';
   static String trailAnalysis(String trailId) => '/trails/$trailId/analysis';
+  static String trailOverview(String trailId) => '/trails/$trailId/overview';
   static String tourReview(String runId) => '/tours/$runId';
 }

@@ -158,8 +158,6 @@ class AiReview {
     double clampNum(Object? v, double lo, double hi, double fallback) =>
         v is num && v.isFinite ? math.min(hi, math.max(lo, v.toDouble())) : fallback;
     String text(Object? v) => v is String ? v.trim() : '';
-    final date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
-    final clock = RegExp(r'^([01]?\d|2[0-3]):[0-5]\d$');
 
     final curve = <SuccessPoint>[
       for (final p in (json['successCurve'] as List?) ?? const [])
@@ -167,16 +165,7 @@ class AiReview {
           SuccessPoint(level: clampNum(p['level'], 0, 100, 0), probability: clampNum(p['probability'], 0, 100, 0)),
     ]..sort((a, b) => a.level.compareTo(b.level));
 
-    final week = <WeekDay>[
-      for (final d in (json['week'] as List?) ?? const [])
-        if (d is Map && d['date'] is String && date.hasMatch(d['date'] as String))
-          WeekDay(
-            date: d['date'] as String,
-            score: clampNum(d['score'], 0, 100, 0).round(),
-            note: text(d['note']),
-            weather: d['weather'] is Map ? DayForecast.fromJson((d['weather'] as Map).cast<String, Object?>()) : null,
-          ),
-    ];
+    final week = _parseWeek(json['week']);
 
     final gear = <GearItem>[
       for (final g in (json['gear'] as List?) ?? const [])
@@ -194,8 +183,8 @@ class AiReview {
         if (text(t).isNotEmpty) text(t),
     ];
 
-    final bestDay = json['bestDay'];
-    final bestTime = json['bestStartTime'];
+    final bestDay = _parseDay(json['bestDay']);
+    final bestTime = _parseTime(json['bestStartTime']);
     final water = json['waterLiters'];
     final summary = text(json['summary']);
     if (summary.isEmpty && curve.isEmpty && week.isEmpty && gear.isEmpty) {
@@ -205,8 +194,8 @@ class AiReview {
       summary: summary,
       hikerLevel: clampNum(json['hikerLevel'], 0, 100, 50),
       successCurve: curve.length >= 2 ? curve : const [],
-      bestDay: bestDay is String && date.hasMatch(bestDay) ? bestDay : null,
-      bestStartTime: bestTime is String && clock.hasMatch(bestTime) ? bestTime.padLeft(5, '0') : null,
+      bestDay: bestDay,
+      bestStartTime: bestTime,
       bestWindowReason: text(json['bestWindowReason']),
       week: week,
       waterLiters: water is num && water.isFinite && water > 0 ? math.min(12, water.toDouble()) : null,
@@ -218,14 +207,27 @@ class AiReview {
     );
   }
 
-  /// Parses the text Gemini answered with. It should be JSON; a Markdown fence around it is tolerated.
-  factory AiReview.fromGeminiText(
-    String raw, {
-    required String model,
-    DateTime? now,
-    String? place,
-    List<DayForecast> forecast = const [],
-  }) {
+  static final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+  static final _clock = RegExp(r'^([01]?\d|2[0-3]):[0-5]\d$');
+
+  static String? _parseDay(Object? v) => v is String && _date.hasMatch(v) ? v : null;
+  static String? _parseTime(Object? v) => v is String && _clock.hasMatch(v) ? v.padLeft(5, '0') : null;
+
+  static List<WeekDay> _parseWeek(Object? raw) => [
+    for (final d in (raw is List ? raw : const []))
+      if (d is Map && _parseDay(d['date']) != null)
+        WeekDay(
+          date: d['date'] as String,
+          score: d['score'] is num && (d['score'] as num).isFinite
+              ? math.min(100, math.max(0, (d['score'] as num).toDouble())).round()
+              : 0,
+          note: d['note'] is String ? (d['note'] as String).trim() : '',
+          weather: d['weather'] is Map ? DayForecast.fromJson((d['weather'] as Map).cast<String, Object?>()) : null,
+        ),
+  ];
+
+  /// The JSON object in [raw]; a Markdown fence around it is tolerated.
+  static Map<String, Object?> _decodeObject(String raw) {
     var text = raw.trim();
     final fence = RegExp(r'^```(?:json)?\s*([\s\S]*?)\s*```$').firstMatch(text);
     if (fence != null) text = fence.group(1)!;
@@ -236,7 +238,74 @@ class AiReview {
       throw Exception(I18n.t('ai.error.format'));
     }
     if (decoded is! Map) throw Exception(I18n.t('ai.error.format'));
-    final parsed = AiReview.fromJson(decoded.cast<String, Object?>());
+    return decoded.cast<String, Object?>();
+  }
+
+  /// The last day the week covers, or null when there is no week.
+  DateTime? get weekEnd {
+    DateTime? last;
+    for (final d in week) {
+      final day = DateTime.tryParse(d.date);
+      if (day != null && (last == null || day.isAfter(last))) last = day;
+    }
+    return last;
+  }
+
+  /// True once the whole week the review was made for is in the past: its days, scores and the
+  /// best day to leave no longer say anything useful.
+  bool isWeekOver(DateTime now) {
+    final end = weekEnd;
+    if (end == null) return false;
+    return DateTime(now.year, now.month, now.day).isAfter(DateTime(end.year, end.month, end.day));
+  }
+
+  /// This review with only the week part replaced: best day and time, why, and the week strip.
+  AiReview withWeek({
+    required String? bestDay,
+    required String? bestStartTime,
+    required String bestWindowReason,
+    required List<WeekDay> week,
+  }) => AiReview(
+    summary: summary,
+    hikerLevel: hikerLevel,
+    successCurve: successCurve,
+    bestDay: bestDay,
+    bestStartTime: bestStartTime,
+    bestWindowReason: bestWindowReason,
+    week: week,
+    waterLiters: waterLiters,
+    gear: gear,
+    tips: tips,
+    createdAt: createdAt,
+    model: model,
+    place: place,
+  );
+
+  /// Reads Gemini's answer to the week-only prompt and swaps it into this review. Days are matched
+  /// to [forecast] by date. Throws when the answer has no week in it.
+  AiReview withWeekFromGeminiText(String raw, {List<DayForecast> forecast = const []}) {
+    final json = _decodeObject(raw);
+    final byDate = {for (final f in forecast) f.date: f};
+    final newWeek = [for (final d in _parseWeek(json['week'])) d.withWeather(byDate[d.date])];
+    if (newWeek.isEmpty) throw Exception(I18n.t('ai.error.format'));
+    final reason = json['bestWindowReason'];
+    return withWeek(
+      bestDay: _parseDay(json['bestDay']),
+      bestStartTime: _parseTime(json['bestStartTime']),
+      bestWindowReason: reason is String ? reason.trim() : '',
+      week: newWeek,
+    );
+  }
+
+  /// Parses the text Gemini answered with. It should be JSON; a Markdown fence around it is tolerated.
+  factory AiReview.fromGeminiText(
+    String raw, {
+    required String model,
+    DateTime? now,
+    String? place,
+    List<DayForecast> forecast = const [],
+  }) {
+    final parsed = AiReview.fromJson(_decodeObject(raw));
     final byDate = {for (final f in forecast) f.date: f};
     return parsed.copyWith(
       week: [for (final d in parsed.week) d.withWeather(byDate[d.date])],

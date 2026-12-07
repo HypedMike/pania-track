@@ -117,10 +117,13 @@ IconData weatherIcon(int code) {
 /// The whole review as one picture: the trail's shape, the numbers, the chance of success, the best
 /// day and time, the week, and what to bring. This widget is what "Export PNG" photographs.
 class ReviewInfographic extends StatelessWidget {
-  const ReviewInfographic({super.key, required this.trail, required this.review});
+  const ReviewInfographic({super.key, required this.trail, required this.review, this.now});
 
   final Trail trail;
   final AiReview review;
+
+  /// The current time, for deciding whether the week is over. Defaults to the clock.
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +131,7 @@ class ReviewInfographic extends StatelessWidget {
     final p = ReviewPalette.of(context);
     final stats = computeStats(trail.coordinates);
     final prob = review.successProbability;
+    final outdated = review.isWeekOver(now ?? DateTime.now());
     return Container(
       color: p.paper,
       child: DefaultTextStyle(
@@ -228,11 +232,20 @@ class ReviewInfographic extends StatelessWidget {
                     const SizedBox(height: 20),
                     _SectionHeader(p, t('ai.info.bestTitle')),
                     const SizedBox(height: 8),
-                    if (review.bestDay != null) _BestCard(p, review),
-                    if (review.week.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      _WeekStrip(p, review.week, review.bestDay),
-                    ],
+                    if (outdated) ...[_OutdatedBanner(p, t('ai.info.weekOutdated')), const SizedBox(height: 10)],
+                    Opacity(
+                      opacity: outdated ? 0.5 : 1,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (review.bestDay != null) _BestCard(p, review),
+                          if (review.week.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            _WeekStrip(p, review.week, review.bestDay),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                   if (review.waterLiters != null || review.gear.isNotEmpty) ...[
                     const SizedBox(height: 20),
@@ -365,6 +378,38 @@ class _BestCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(review.bestWindowReason, style: const TextStyle(fontSize: 13)),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "This week is over": shown above the week strip once every day of it is in the past.
+class _OutdatedBanner extends StatelessWidget {
+  const _OutdatedBanner(this.p, this.text);
+
+  final ReviewPalette p;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: p.amberTint,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.amberLine),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.history, size: 18, color: p.amber),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: p.amber, fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );
