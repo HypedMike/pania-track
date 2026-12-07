@@ -56,6 +56,23 @@ class PageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final hasTitle = title != null && title!.isNotEmpty;
+    final back = Align(
+      alignment: Alignment.centerLeft,
+      child: onBack == null
+          ? null
+          : TextButton.icon(
+              onPressed: onBack,
+              icon: const Icon(Icons.chevron_left, size: 22),
+              label: Text(
+                backLabel ?? '',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+              ),
+            ),
+    );
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(56),
@@ -68,34 +85,29 @@ class PageScaffold extends StatelessWidget {
               height: 56,
               child: Row(
                 children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: onBack == null
-                          ? null
-                          : TextButton.icon(
-                              onPressed: onBack,
-                              icon: const Icon(Icons.chevron_left, size: 22),
-                              label: Text(
-                                backLabel ?? '',
-                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-                              ),
-                            ),
-                    ),
-                  ),
-                  Flexible(
-                    flex: 2,
-                    child: Text(
-                      title ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  Expanded(
-                    child: Align(alignment: Alignment.centerRight, child: action),
-                  ),
+                  // With no title the back button takes what it needs; with one, the sides are equal so
+                  // the title stays centred. Either way the label stays on one line.
+                  if (hasTitle) Expanded(flex: 3, child: back) else Flexible(child: back),
+                  if (hasTitle)
+                    Expanded(
+                      flex: 4,
+                      child: Text(
+                        title!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  if (hasTitle)
+                    Expanded(
+                      flex: 3,
+                      child: Align(alignment: Alignment.centerRight, child: action),
+                    )
+                  else
+                    ?action,
                 ],
               ),
             ),
