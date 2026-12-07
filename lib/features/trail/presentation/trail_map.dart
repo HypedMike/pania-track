@@ -138,18 +138,24 @@ class _TrailMapState extends State<TrailMap> {
     final current = widget.current == null ? null : toLatLng(widget.current!);
     final line = widget.source == TrailSource.imported ? p.route : p.brand;
     final initial = current ?? start ?? _defaultCenter;
+    // Fit through the initial camera, not by moving it in onMapReady: a camera moved after the first
+    // frame left the tile layer without tiles until the user zoomed.
+    final fitInitially = widget.fit && current == null && positions.length > 1;
 
     return FlutterMap(
       mapController: _controller,
       options: MapOptions(
         initialCenter: initial,
         initialZoom: current != null ? _liveZoom : (start != null ? 13 : _defaultZoom),
+        initialCameraFit: fitInitially
+            ? CameraFit.coordinates(coordinates: positions, padding: const EdgeInsets.all(24), maxZoom: 18)
+            : null,
         interactionOptions: InteractionOptions(
           flags: widget.interactive ? InteractiveFlag.all & ~InteractiveFlag.rotate : InteractiveFlag.none,
         ),
         onMapReady: () {
           _ready = true;
-          _fit();
+          if (!fitInitially) _fit();
           _follow();
         },
         onPositionChanged: (camera, hasGesture) {
