@@ -35,7 +35,10 @@ void main() {
     final tables = (await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'"))
         .map((r) => r['name'])
         .toSet();
-    expect(tables, containsAll(['trails', 'trail_coordinates', 'trail_waypoints', 'tour_runs', 'tour_run_fixes']));
+    expect(
+      tables,
+      containsAll(['trails', 'trail_coordinates', 'trail_waypoints', 'tour_runs', 'tour_run_fixes', 'trail_ai_reviews']),
+    );
     final columns = (await db.rawQuery('PRAGMA table_info(trails)')).map((r) => r['name']).toSet();
     expect(columns, containsAll(['source', 'activity', 'author_pubkey', 'shared_at', 'shared_event_id']));
     expect((await db.rawQuery('PRAGMA user_version')).first.values.first, migrationFiles.length);
@@ -53,7 +56,7 @@ void main() {
       options: OpenDatabaseOptions(singleInstance: false),
     );
     // What the earlier app had after its five migrations: the tables, and sqlx's list.
-    for (final file in migrationFiles) {
+    for (final file in migrationFiles.take(5)) {
       for (final statement in splitStatements(await _asset(file))) {
         await db.execute(statement);
       }

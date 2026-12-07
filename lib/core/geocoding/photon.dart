@@ -120,3 +120,39 @@ Future<List<Place>> searchPlaces(
     if (client == null) c.close();
   }
 }
+
+/// A short description of where a coordinate is ("Monte Pisano, Capannori, Lucca, Italy"), or null
+/// when Photon has nothing or cannot be reached. Best effort: used as context, never required.
+Future<String?> describePlace(
+  double latitude,
+  double longitude, {
+  required AppLanguage language,
+  http.Client? client,
+}) async {
+  final c = client ?? http.Client();
+  try {
+    final uri = Uri.parse(_endpoint.replaceFirst(RegExp(r'api/$'), 'reverse')).replace(
+      queryParameters: {
+        'lat': latitude.toStringAsFixed(4),
+        'lon': longitude.toStringAsFixed(4),
+        'lang': _photonLang(language),
+        'limit': '1',
+      },
+    );
+    final response = await c.get(uri, headers: {'User-Agent': _userAgent}).timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) return null;
+    final features = (jsonDecode(response.body) as Map<String, Object?>)['features'] as List?;
+    if (features == null || features.isEmpty) return null;
+    final p = (features.first as Map<String, Object?>)['properties'] as Map<String, Object?>?;
+    if (p == null) return null;
+    final parts = <String>{
+      for (final part in [p['name'], p['city'], p['county'], p['state'], p['country']])
+        if (part is String && part.isNotEmpty) part,
+    };
+    return parts.isEmpty ? null : parts.join(', ');
+  } catch (_) {
+    return null;
+  } finally {
+    if (client == null) c.close();
+  }
+}

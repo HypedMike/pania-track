@@ -10,6 +10,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/settings/settings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/widgets.dart';
+import '../../review/presentation/ai_settings_section.dart';
 import '../../tour/application/tour_controller.dart';
 import '../../trail/application/recording_controller.dart';
 
@@ -195,6 +196,7 @@ class SettingsView extends ConsumerWidget {
             ),
             Text(t('settings.version', {'version': version}), style: TextStyle(fontSize: 14, color: c.muted)),
           ]),
+          const AiSettingsSection(),
           InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => context.goTo(Routes.savedTiles),
