@@ -297,6 +297,39 @@ void main() {
     });
   });
 
+  group('ReviewPalette', () {
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    for (final (name, p) in [('light', ReviewPalette.light), ('dark', ReviewPalette.dark)]) {
+      test('every text colour reads on its background in the $name palette', () {
+        final pairs = <String, double>{
+          'ink on paper': contrast(p.ink, p.paper),
+          'muted on paper': contrast(p.muted, p.paper),
+          'brand on paper': contrast(p.brand, p.paper),
+          'amber on paper': contrast(p.amber, p.paper),
+          'red on paper': contrast(p.red, p.paper),
+          'on header': contrast(p.onHeader, p.header),
+          'on header muted': contrast(p.onHeaderMuted, p.header),
+          'ink on brand tint': contrast(p.ink, p.brandTint),
+          'brand on brand tint': contrast(p.brand, p.brandTint),
+          'ink on amber tint': contrast(p.ink, p.amberTint),
+          'muted on amber tint': contrast(p.muted, p.amberTint),
+          'amber on amber tint': contrast(p.amber, p.amberTint),
+        };
+        pairs.forEach((what, ratio) => expect(ratio, greaterThanOrEqualTo(4.5), reason: '$what is $ratio'));
+      });
+    }
+
+    test('the dark palette is dark and the light one is light', () {
+      expect(ReviewPalette.dark.paper.computeLuminance(), lessThan(0.05));
+      expect(ReviewPalette.light.paper.computeLuminance(), greaterThan(0.9));
+    });
+  });
+
   group('screens', () {
     Future<ProviderContainer> container({required bool enabled, String? key}) async {
       SharedPreferences.setMockInitialValues({'pania.language': 'en', 'pania.aiEnabled': enabled});
@@ -390,6 +423,28 @@ void main() {
       // PNG signature.
       expect(bytes!.sublist(0, 8), [137, 80, 78, 71, 13, 10, 26, 10]);
       expect(bytes.length, greaterThan(5000));
+    });
+
+    testWidgets('the infographic draws in the dark theme, on a dark surface', (tester) async {
+      tester.view.physicalSize = const Size(1080, 4000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ReviewInfographic(trail: makeTrail(), review: sampleReview()),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final surface = tester.widget<Container>(find.byType(Container).first);
+      expect(surface.color, ReviewPalette.dark.paper);
+      expect(find.text('Monte Prova'), findsOneWidget);
+      expect(find.text('75%'), findsOneWidget);
     });
   });
 }

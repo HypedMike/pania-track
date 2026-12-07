@@ -9,18 +9,83 @@ import '../../trail/domain/gps_coordinate.dart';
 import '../../trail/domain/trail.dart';
 import '../domain/ai_review.dart';
 
-// A fixed light palette: the picture is exported, and must look the same in light and dark mode.
-const _paper = Color(0xFFFFFFFF);
-const _ink = Color(0xFF162018);
-const _muted = Color(0xFF5E6B62);
-const _line = Color(0xFFE3E8E4);
-const _brand = Color(0xFF1F6B45);
-const _brandTint = Color(0xFFE5F1EA);
-const _amber = Color(0xFFB45309);
-const _amberTint = Color(0xFFFEF3E2);
-const _red = Color(0xFFB3261E);
+/// Colours of the infographic. It follows the app's light or dark theme, and "Export PNG" photographs
+/// what is on screen, so the picture matches the theme it was made in. Every text colour here has at
+/// least 4.5:1 contrast on the surface it sits on (see the palette test).
+class ReviewPalette {
+  const ReviewPalette({
+    required this.paper,
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.header,
+    required this.onHeader,
+    required this.onHeaderMuted,
+    required this.brand,
+    required this.brandTint,
+    required this.amber,
+    required this.amberTint,
+    required this.amberLine,
+    required this.red,
+  });
 
-Color _scoreColor(num v) => v >= 70 ? _brand : (v >= 40 ? _amber : _red);
+  /// The card's surface.
+  final Color paper;
+  final Color ink;
+  final Color muted;
+  final Color line;
+
+  /// The band at the top, and the text on it.
+  final Color header;
+  final Color onHeader;
+  final Color onHeaderMuted;
+
+  /// Accent for headings, the curve and good scores; [brandTint] is its soft background.
+  final Color brand;
+  final Color brandTint;
+
+  /// Essential gear and cautions.
+  final Color amber;
+  final Color amberTint;
+  final Color amberLine;
+  final Color red;
+
+  static const light = ReviewPalette(
+    paper: Color(0xFFFFFFFF),
+    ink: Color(0xFF162018),
+    muted: Color(0xFF5E6B62),
+    line: Color(0xFFE3E8E4),
+    header: Color(0xFF1F6B45),
+    onHeader: Color(0xFFFFFFFF),
+    onHeaderMuted: Color(0xFFD3E5DA),
+    brand: Color(0xFF1F6B45),
+    brandTint: Color(0xFFE5F1EA),
+    amber: Color(0xFFB45309),
+    amberTint: Color(0xFFFEF3E2),
+    amberLine: Color(0xFFF3D3A0),
+    red: Color(0xFFB3261E),
+  );
+
+  static const dark = ReviewPalette(
+    paper: Color(0xFF18201C),
+    ink: Color(0xFFE8EDE9),
+    muted: Color(0xFF9AA59E),
+    line: Color(0xFF2C3631),
+    header: Color(0xFF153B29),
+    onHeader: Color(0xFFFFFFFF),
+    onHeaderMuted: Color(0xFFD3E5DA),
+    brand: Color(0xFF4CC38A),
+    brandTint: Color(0xFF1B3A2C),
+    amber: Color(0xFFF0A24B),
+    amberTint: Color(0xFF2E2314),
+    amberLine: Color(0xFF5A4220),
+    red: Color(0xFFFF8A80),
+  );
+
+  static ReviewPalette of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;
+
+  Color score(num v) => v >= 70 ? brand : (v >= 40 ? amber : red);
+}
 
 IconData _gearIcon(String name) => switch (name) {
   'water' => Icons.water_drop_outlined,
@@ -60,18 +125,19 @@ class ReviewInfographic extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = I18n.t;
+    final p = ReviewPalette.of(context);
     final stats = computeStats(trail.coordinates);
     final prob = review.successProbability;
     return Container(
-      color: _paper,
+      color: p.paper,
       child: DefaultTextStyle(
-        style: const TextStyle(color: _ink, fontSize: 14, height: 1.35),
+        style: TextStyle(color: p.ink, fontSize: 14, height: 1.35),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Header: name, place, the track's outline and its numbers.
             Container(
-              color: _brand,
+              color: p.header,
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,8 +151,8 @@ class ReviewInfographic extends StatelessWidget {
                           children: [
                             Text(
                               trail.name,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: p.onHeader,
                                 fontSize: 22,
                                 fontWeight: FontWeight.w700,
                                 height: 1.15,
@@ -95,25 +161,22 @@ class ReviewInfographic extends StatelessWidget {
                             if (review.place != null)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  review.place!,
-                                  style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13),
-                                ),
+                                child: Text(review.place!, style: TextStyle(color: p.onHeaderMuted, fontSize: 13)),
                               ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 12),
-                      SizedBox(width: 96, height: 96, child: CustomPaint(painter: _TrackPainter(trail.coordinates))),
+                      SizedBox(width: 96, height: 96, child: CustomPaint(painter: _TrackPainter(trail.coordinates, p))),
                     ],
                   ),
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      _HeaderStat(t('common.distance'), formatDistance(stats.distanceM)),
-                      _HeaderStat(t('detail.gain'), formatElevation(stats.elevationGainM, signed: true)),
-                      _HeaderStat(t('detail.highest'), formatElevation(stats.highestM)),
-                      _HeaderStat(t('common.duration'), formatDuration(stats.durationMs)),
+                      _HeaderStat(p, t('common.distance'), formatDistance(stats.distanceM)),
+                      _HeaderStat(p, t('detail.gain'), formatElevation(stats.elevationGainM, signed: true)),
+                      _HeaderStat(p, t('detail.highest'), formatElevation(stats.highestM)),
+                      _HeaderStat(p, t('common.duration'), formatDuration(stats.durationMs)),
                     ],
                   ),
                 ],
@@ -127,7 +190,7 @@ class ReviewInfographic extends StatelessWidget {
                   if (review.summary.isNotEmpty) Text(review.summary),
                   if (review.successCurve.isNotEmpty) ...[
                     const SizedBox(height: 18),
-                    _SectionHeader(t('ai.info.successTitle')),
+                    _SectionHeader(p, t('ai.info.successTitle')),
                     const SizedBox(height: 8),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -138,13 +201,13 @@ class ReviewInfographic extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 40,
                               fontWeight: FontWeight.w800,
-                              color: _scoreColor(prob),
+                              color: p.score(prob),
                               height: 1,
                             ),
                           ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(t('ai.info.successForYou'), style: const TextStyle(color: _muted, fontSize: 13)),
+                          child: Text(t('ai.info.successForYou'), style: TextStyle(color: p.muted, fontSize: 13)),
                         ),
                       ],
                     ),
@@ -153,41 +216,42 @@ class ReviewInfographic extends StatelessWidget {
                       height: 150,
                       child: CustomPaint(
                         size: Size.infinite,
-                        painter: _CurvePainter(review.successCurve, review.hikerLevel, prob, t('ai.info.you')),
+                        painter: _CurvePainter(review.successCurve, review.hikerLevel, prob, t('ai.info.you'), p),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Center(
-                      child: Text(t('ai.info.successAxisX'), style: const TextStyle(color: _muted, fontSize: 12)),
+                      child: Text(t('ai.info.successAxisX'), style: TextStyle(color: p.muted, fontSize: 12)),
                     ),
                   ],
                   if (review.bestDay != null || review.week.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    _SectionHeader(t('ai.info.bestTitle')),
+                    _SectionHeader(p, t('ai.info.bestTitle')),
                     const SizedBox(height: 8),
-                    if (review.bestDay != null) _BestCard(review),
+                    if (review.bestDay != null) _BestCard(p, review),
                     if (review.week.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      _WeekStrip(review.week, review.bestDay),
+                      _WeekStrip(p, review.week, review.bestDay),
                     ],
                   ],
                   if (review.waterLiters != null || review.gear.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    _SectionHeader(t('ai.info.gearTitle')),
+                    _SectionHeader(p, t('ai.info.gearTitle')),
                     const SizedBox(height: 8),
                     if (review.waterLiters != null)
                       _GearRow(
+                        p,
                         icon: Icons.water_drop_outlined,
                         title: t('ai.info.water', {'liters': review.waterLiters!.toStringAsFixed(1)}),
                         reason: '',
                         essential: true,
                       ),
                     for (final g in review.gear)
-                      _GearRow(icon: _gearIcon(g.icon), title: g.item, reason: g.reason, essential: g.essential),
+                      _GearRow(p, icon: _gearIcon(g.icon), title: g.item, reason: g.reason, essential: g.essential),
                   ],
                   if (review.tips.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    _SectionHeader(t('ai.info.tipsTitle')),
+                    _SectionHeader(p, t('ai.info.tipsTitle')),
                     const SizedBox(height: 6),
                     for (final tip in review.tips)
                       Padding(
@@ -195,9 +259,9 @@ class ReviewInfographic extends StatelessWidget {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Padding(
-                              padding: EdgeInsets.only(top: 2),
-                              child: Icon(Icons.lightbulb_outline, size: 16, color: _amber),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Icon(Icons.lightbulb_outline, size: 16, color: p.amber),
                             ),
                             const SizedBox(width: 8),
                             Expanded(child: Text(tip)),
@@ -206,16 +270,16 @@ class ReviewInfographic extends StatelessWidget {
                       ),
                   ],
                   const SizedBox(height: 18),
-                  const Divider(height: 1, color: _line),
+                  Divider(height: 1, color: p.line),
                   const SizedBox(height: 8),
                   Text(
                     t('ai.info.generated', {
                       'model': review.model.isEmpty ? 'Gemini' : review.model,
                       'date': DateFormat.yMMMd(I18n.locale).format(review.createdAt.toLocal()),
                     }),
-                    style: const TextStyle(color: _muted, fontSize: 11),
+                    style: TextStyle(color: p.muted, fontSize: 11),
                   ),
-                  Text(t('ai.info.disclaimer'), style: const TextStyle(color: _muted, fontSize: 11)),
+                  Text(t('ai.info.disclaimer'), style: TextStyle(color: p.muted, fontSize: 11)),
                 ],
               ),
             ),
@@ -227,8 +291,9 @@ class ReviewInfographic extends StatelessWidget {
 }
 
 class _HeaderStat extends StatelessWidget {
-  const _HeaderStat(this.label, this.value);
+  const _HeaderStat(this.p, this.label, this.value);
 
+  final ReviewPalette p;
   final String label;
   final String value;
 
@@ -237,10 +302,10 @@ class _HeaderStat extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 11)),
+        Text(label, style: TextStyle(color: p.onHeaderMuted, fontSize: 11)),
         Text(
           value,
-          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+          style: TextStyle(color: p.onHeader, fontSize: 15, fontWeight: FontWeight.w700),
         ),
       ],
     ),
@@ -248,20 +313,22 @@ class _HeaderStat extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.text);
+  const _SectionHeader(this.p, this.text);
 
+  final ReviewPalette p;
   final String text;
 
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
-    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: _brand),
+    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: p.brand),
   );
 }
 
 class _BestCard extends StatelessWidget {
-  const _BestCard(this.review);
+  const _BestCard(this.p, this.review);
 
+  final ReviewPalette p;
   final AiReview review;
 
   @override
@@ -269,13 +336,13 @@ class _BestCard extends StatelessWidget {
     final day = DateTime.tryParse(review.bestDay!);
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: _brandTint, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: p.brandTint, borderRadius: BorderRadius.circular(14)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.event_available, color: _brand, size: 28),
+              Icon(Icons.event_available, color: p.brand, size: 28),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -284,11 +351,11 @@ class _BestCard extends StatelessWidget {
                 ),
               ),
               if (review.bestStartTime != null) ...[
-                const Icon(Icons.schedule, color: _brand, size: 22),
+                Icon(Icons.schedule, color: p.brand, size: 22),
                 const SizedBox(width: 4),
                 Text(
                   review.bestStartTime!,
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _brand),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.brand),
                 ),
               ],
             ],
@@ -305,8 +372,9 @@ class _BestCard extends StatelessWidget {
 }
 
 class _WeekStrip extends StatelessWidget {
-  const _WeekStrip(this.week, this.bestDay);
+  const _WeekStrip(this.p, this.week, this.bestDay);
 
+  final ReviewPalette p;
   final List<WeekDay> week;
   final String? bestDay;
 
@@ -323,23 +391,23 @@ class _WeekStrip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: d.date == bestDay ? _brand : _line, width: d.date == bestDay ? 2 : 1),
+                border: Border.all(color: d.date == bestDay ? p.brand : p.line, width: d.date == bestDay ? 2 : 1),
               ),
               child: Column(
                 children: [
                   Text(
                     DateTime.tryParse(d.date) == null ? '' : DateFormat.E(I18n.locale).format(DateTime.parse(d.date)),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _muted),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: p.muted),
                   ),
                   const SizedBox(height: 4),
-                  Icon(d.weather == null ? Icons.remove : weatherIcon(d.weather!.code), size: 18, color: _ink),
+                  Icon(d.weather == null ? Icons.remove : weatherIcon(d.weather!.code), size: 18, color: p.ink),
                   Text(
                     d.weather == null ? '' : '${d.weather!.tMaxC.round()}°',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   Text(
                     d.weather == null ? '' : '${d.weather!.precipProbPct.round()}%',
-                    style: const TextStyle(fontSize: 10, color: _muted),
+                    style: TextStyle(fontSize: 10, color: p.muted),
                   ),
                   const SizedBox(height: 6),
                   SizedBox(
@@ -349,7 +417,7 @@ class _WeekStrip extends StatelessWidget {
                       child: Container(
                         width: 14,
                         height: math.max(4, barMax * d.score / 100),
-                        decoration: BoxDecoration(color: _scoreColor(d.score), borderRadius: BorderRadius.circular(4)),
+                        decoration: BoxDecoration(color: p.score(d.score), borderRadius: BorderRadius.circular(4)),
                       ),
                     ),
                   ),
@@ -365,8 +433,9 @@ class _WeekStrip extends StatelessWidget {
 }
 
 class _GearRow extends StatelessWidget {
-  const _GearRow({required this.icon, required this.title, required this.reason, required this.essential});
+  const _GearRow(this.p, {required this.icon, required this.title, required this.reason, required this.essential});
 
+  final ReviewPalette p;
   final IconData icon;
   final String title;
   final String reason;
@@ -377,27 +446,27 @@ class _GearRow extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 6),
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: essential ? _amberTint : _paper,
+      color: essential ? p.amberTint : p.paper,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: essential ? const Color(0xFFF3D3A0) : _line),
+      border: Border.all(color: essential ? p.amberLine : p.line),
     ),
     child: Row(
       children: [
-        Icon(icon, size: 22, color: essential ? _amber : _brand),
+        Icon(icon, size: 22, color: essential ? p.amber : p.brand),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-              if (reason.isNotEmpty) Text(reason, style: const TextStyle(fontSize: 12, color: _muted)),
+              if (reason.isNotEmpty) Text(reason, style: TextStyle(fontSize: 12, color: p.muted)),
             ],
           ),
         ),
         if (essential)
           Text(
             I18n.t('ai.info.essential'),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _amber),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.amber),
           ),
       ],
     ),
@@ -406,9 +475,10 @@ class _GearRow extends StatelessWidget {
 
 /// The outline of the trail, drawn without a map so it looks the same offline and in the export.
 class _TrackPainter extends CustomPainter {
-  _TrackPainter(this.coords);
+  _TrackPainter(this.coords, this.p);
 
   final List<GpsCoordinate> coords;
+  final ReviewPalette p;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -434,7 +504,7 @@ class _TrackPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = Colors.white
+        ..color = p.onHeader
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
         ..strokeCap = StrokeCap.round
@@ -445,13 +515,14 @@ class _TrackPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TrackPainter old) => old.coords != coords;
+  bool shouldRepaint(_TrackPainter old) => old.coords != coords || old.p != p;
 }
 
 /// Chance of success against the hiker's level, with a marker where this hiker stands.
 class _CurvePainter extends CustomPainter {
-  _CurvePainter(this.curve, this.level, this.probability, this.youLabel);
+  _CurvePainter(this.curve, this.level, this.probability, this.youLabel, this.p);
 
+  final ReviewPalette p;
   final List<SuccessPoint> curve;
   final double level;
   final double? probability;
@@ -461,7 +532,7 @@ class _CurvePainter extends CustomPainter {
     Canvas canvas,
     String text,
     Offset at, {
-    Color color = _muted,
+    required Color color,
     double size = 10,
     bool bold = false,
     bool centered = false,
@@ -483,11 +554,11 @@ class _CurvePainter extends CustomPainter {
     Offset pt(double lvl, double p) => Offset(plot.left + plot.width * lvl / 100, plot.bottom - plot.height * p / 100);
 
     final grid = Paint()
-      ..color = _line
+      ..color = p.line
       ..strokeWidth = 1;
-    for (final p in [0.0, 50.0, 100.0]) {
-      canvas.drawLine(pt(0, p), pt(100, p), grid);
-      _label(canvas, '${p.round()}%', Offset(0, pt(0, p).dy - 6));
+    for (final pr in [0.0, 50.0, 100.0]) {
+      canvas.drawLine(pt(0, pr), pt(100, pr), grid);
+      _label(canvas, '${pr.round()}%', Offset(0, pt(0, pr).dy - 6), color: p.muted);
     }
 
     final line = Path()
@@ -500,35 +571,35 @@ class _CurvePainter extends CustomPainter {
       ..lineTo(pt(curve.last.level, 0).dx, plot.bottom)
       ..lineTo(pt(curve.first.level, 0).dx, plot.bottom)
       ..close();
-    canvas.drawPath(area, Paint()..color = _brandTint);
+    canvas.drawPath(area, Paint()..color = p.brandTint);
     canvas.drawPath(
       line,
       Paint()
-        ..color = _brand
+        ..color = p.brand
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );
 
-    final p = probability;
-    if (p != null) {
-      final m = pt(level, p);
+    final prob = probability;
+    if (prob != null) {
+      final m = pt(level, prob);
       canvas.drawLine(
         Offset(m.dx, m.dy),
         Offset(m.dx, plot.bottom),
         Paint()
-          ..color = _ink
+          ..color = p.ink
           ..strokeWidth = 1.5,
       );
-      canvas.drawCircle(m, 7, Paint()..color = _paper);
-      canvas.drawCircle(m, 5, Paint()..color = _scoreColor(p));
+      canvas.drawCircle(m, 7, Paint()..color = p.paper);
+      canvas.drawCircle(m, 5, Paint()..color = p.score(prob));
       final labelX = m.dx.clamp(plot.left + 14, plot.right - 14).toDouble();
       _label(
         canvas,
         youLabel,
         Offset(labelX, math.max(0, m.dy - 22)),
-        color: _ink,
+        color: p.ink,
         size: 11,
         bold: true,
         centered: true,
@@ -538,5 +609,9 @@ class _CurvePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CurvePainter old) =>
-      old.curve != curve || old.level != level || old.probability != probability || old.youLabel != youLabel;
+      old.curve != curve ||
+      old.level != level ||
+      old.probability != probability ||
+      old.youLabel != youLabel ||
+      old.p != p;
 }
