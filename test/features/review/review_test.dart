@@ -183,6 +183,39 @@ void main() {
       expect(prompt, contains('"today": "2026-12-07"'));
     });
 
+    test('describes the steepness and tells the model to stay calibrated', () {
+      // makeTrail climbs 15 m every ~111 m: a steady 13-14% slope the whole way.
+      final g = gradeProfile(makeTrail())!;
+      expect(g['steepestSustainedUphillPercent'] as double, closeTo(13.5, 1.5));
+      expect((g['shareOfDistancePercent']! as Map)['moderate8to15'], greaterThan(80));
+      expect(g['estimatedMovingTimeMin'], greaterThan(0));
+
+      final trail = makeTrail();
+      final prompt = buildReviewPrompt(
+        trail: trail,
+        stats: computeStats(trail.coordinates),
+        history: const [],
+        forecast: const [],
+        now: DateTime(2026, 12, 7),
+        language: AppLanguage.en,
+      );
+      expect(prompt, contains('"gradeProfile"'));
+      expect(prompt, contains('steepestSustainedUphillPercent'));
+      expect(prompt, contains('calibrated, not dramatic'));
+      expect(prompt, contains('does NOT say what the surface or path type is'));
+    });
+
+    test('no grade profile without altitude or length', () {
+      final flat = makeTrail().copyWith(
+        coordinates: [
+          for (final c in makeTrail().coordinates)
+            GpsCoordinate(latitude: c.latitude, longitude: c.longitude, timestamp: c.timestamp),
+        ],
+      );
+      expect(gradeProfile(flat), isNull);
+      expect(gradeProfile(makeTrail().copyWith(coordinates: makeTrail().coordinates.take(2).toList())), isNull);
+    });
+
     test('samples the elevation profile along the distance', () {
       final samples = elevationSamples(makeTrail());
       expect(samples, hasLength(24));
