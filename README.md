@@ -16,9 +16,10 @@ The app is written in **Flutter**. Everything heavy that was already in Rust (tr
 - **Tour review**: each tour is saved, and afterwards compared with the plan kilometer by kilometer, showing where time was lost or gained.
 - **Plan** a route on the map: checkpoints, several route variants from [BRouter](https://brouter.de) with a steepness profile, CAI difficulty grade and hazards.
 - **Import** tracks and waypoints from GPX and KML files (including Google Earth `gx:Track`). **Export / share** any trail as GPX.
+- **AI review** (optional, off by default): with your own [Google Gemini](https://ai.google.dev) API key (kept in the Android Keystore), a trail's page can show an infographic: your chance of success against experience and endurance, the best day and time to start from the 7-day forecast ([Open-Meteo](https://open-meteo.com)), what to bring, and tips. The trail's name, description, elevation profile and start point, a summary of your own stats and the date are sent to Google when you ask. The review is saved on the device, can be re-elaborated, and exported as a PNG.
 - **Share** a trail publicly over [Nostr](https://nostr.com) (after a confirmation): the track is simplified in Rust, signed with your profile key and sent to relays. **Explore** trails other people shared near you, and **bookmark** them.
 - **Profile**: a Nostr key pair created on the phone is your identity (the secret key stays in the Rust core, encrypted with the Android Keystore).
-- **Settings** for theme, language (English, Italian), recording interval and off-track distance.
+- **Settings** for theme, language (English, Italian), recording interval, off-track distance and the AI review (key, model, on/off).
 
 ## Tech stack
 

@@ -12,6 +12,7 @@ const List<String> migrationFiles = [
   'assets/migrations/003_trail_activity.sql',
   'assets/migrations/004_trail_sharing.sql',
   'assets/migrations/005_analysis.sql',
+  'assets/migrations/006_ai_reviews.sql',
 ];
 
 /// Splits a migration file into statements (comments dropped).
